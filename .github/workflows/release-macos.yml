@@ -48,7 +48,7 @@ jobs:
       # already use, so bundle filenames actually change every release.
       - name: Set app version to match the release
         run: |
-          jq --arg v "0.0.${{ github.run_number }}" '.version = $v' \
+          jq --arg v "0.0.${{ github.run_number }}" '.version = $v | .bundle.macOS.signingIdentity = "-"' \
             desktop/src-tauri/tauri.conf.json > /tmp/tauri.conf.json.tmp
           mv /tmp/tauri.conf.json.tmp desktop/src-tauri/tauri.conf.json
 
@@ -67,13 +67,20 @@ jobs:
           tagName: ${{ steps.tag.outputs.tag }}
           releaseName: ${{ steps.tag.outputs.name }}
           releaseBody: |
-            macOS build: .dmg attached (unsigned — no Apple Developer certificate).
+            macOS build (Apple Silicon): .dmg attached. Ad-hoc signed, not notarized
+            (no Apple Developer certificate), so macOS asks once on first launch.
 
-            First launch: right-click the app → Open → Open, or run
-            `xattr -dr com.apple.quarantine "/Applications/Team Timesheet.app"`
-            to clear Gatekeeper's quarantine flag.
+            Install: open the .dmg and drag Team Timesheet into Applications. Open it once,
+            close the warning, then System Settings → Privacy & Security → "Open Anyway".
+            Or run `xattr -dr com.apple.quarantine "/Applications/Team Timesheet.app"`.
           releaseDraft: false
           prerelease: false
+
+      - name: Check the app bundle is signed
+        run: |
+          app="desktop/src-tauri/target/release/bundle/macos/Team Timesheet.app"
+          test -f "$app/Contents/_CodeSignature/CodeResources"
+          codesign --verify --deep --strict --verbose=2 "$app"
 
       # Keep exactly the tag we just published. The old createdAt sort
       # deleted the FRESH release when its createdAt hadn't populated yet in
