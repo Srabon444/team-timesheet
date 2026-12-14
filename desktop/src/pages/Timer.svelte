@@ -276,9 +276,9 @@
               {isRunning ? "❚❚" : "▶"}
             </button>
           {/if}
+          <button class="iconbtn edit" title="Edit" onclick={() => (modal = { entry: e })}>✎</button>
           <button class="iconbtn dup" title="Duplicate"
                   onclick={() => (modal = { entry: null, presetProject: e.project, presetCategory: e.category, presetDescription: e.description })}>⧉</button>
-          <button class="iconbtn edit" title="Edit" onclick={() => (modal = { entry: e })}>✎</button>
           <button class="iconbtn del" onclick={() => del(e)}>✕</button>
         </div>
       {/each}
