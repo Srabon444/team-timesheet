@@ -548,8 +548,8 @@ function render() {
           ${e.submitted ? '<span class="submittedBadge">Submitted</span>' : ""}
         </div>
         <div class="acts">
-          <button class="dup" title="Duplicate">⧉</button>
           <button class="edit" title="Edit">✎</button>
+          <button class="dup" title="Duplicate">⧉</button>
           <button class="del" title="Delete">&times;</button>
         </div>
       </div>

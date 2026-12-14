@@ -2139,6 +2139,26 @@ async function harness15() {
   A($("activityLog").textContent.includes("restore") && $("activityLog").textContent.includes("missing one"), "the activity log shows the restore and the task it added");
   w.renderRecovery();
   A(w.document.querySelectorAll("#recoveryList .gdFile").length === 1, "the recovery point is listed in Settings");
+
+  // Date range: the view and the copy hold only events whose local day is in [from, to].
+  const at = (d, h) => new Date(2026, 9, d, h).toISOString();
+  w.S.ttLog = [{ t: at(1, 23), type: "added", entry: "oct-one" }, { t: at(2, 0), type: "added", entry: "oct-two" },
+    { t: at(5, 9), type: "added", entry: "oct-five" }, { t: "garbage", type: "raw", detail: "bad" }];
+  $("logFrom").value = "2026-10-02"; $("logTo").value = "2026-10-04";
+  w.renderActivityLog();
+  A($("activityLog").textContent.includes("oct-two") && !/oct-one|oct-five|bad/.test($("activityLog").textContent), "the log view shows only the picked date range (local days, both ends inclusive)");
+  let copiedText = null;
+  Object.defineProperty(w.navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { copiedText = t; } } });
+  await w.copyActivityLog();
+  const copied = JSON.parse(copiedText);
+  A(copied.log.map((e) => e.entry).join() === "oct-two" && copied.from === "2026-10-02" && copied.to === "2026-10-04", "Copy activity log copies only that range and says which range");
+  A($("copyLog").querySelector("svg.okIcon circle") && $("copyLog").textContent === "Copied", "the copy button shows the green check icon + Copied");
+  await sleep(2050);
+  A($("copyLog").textContent === "Copy activity log" && !$("copyLog").querySelector("svg"), "...then goes back to its label");
+  $("logFrom").value = ""; $("logTo").value = "";
+  w.renderActivityLog();
+  A(/oct-one/.test($("activityLog").textContent) && /oct-five/.test($("activityLog").textContent), "clearing the range shows every date again");
+  A(w.TTCore.logInRange(w.S.ttLog, "2026-10-05", "").length === 1 && w.TTCore.logInRange(w.S.ttLog, "", "2026-10-01").length === 1, "an open-ended range works from either side");
   w.close();
 }
 
