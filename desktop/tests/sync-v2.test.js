@@ -247,3 +247,14 @@ describe("local persistence safety", () => {
     expect(TT.isLive(store.app.data.days[D][0], store.app.data.deletedEntries)).toBe(true);
   });
 });
+
+describe("activity log date range", () => {
+  it("keeps only events whose local day is inside [from, to], either end optional", () => {
+    const at = (d, h) => new Date(2026, 9, d, h).toISOString();
+    const log = [{ t: at(1, 23), e: 1 }, { t: at(2, 0), e: 2 }, { t: at(5, 9), e: 5 }, { t: "junk", e: 0 }];
+    expect(TT.logInRange(log, "2026-10-02", "2026-10-04").map((x) => x.e)).toEqual([2]);
+    expect(TT.logInRange(log, "2026-10-02", "").map((x) => x.e)).toEqual([2, 5]);
+    expect(TT.logInRange(log, "", "2026-10-01").map((x) => x.e)).toEqual([1]);
+    expect(TT.logInRange(log, "", "")).toBe(log);
+  });
+});
