@@ -280,6 +280,19 @@
     for (const ev of evs) out.push(logLine(ev));
     return out.length > LOG_MAX ? out.slice(out.length - LOG_MAX) : out;
   }
+  //* from/to are local "YYYY-MM-DD" days (either may be empty = open end). An event's day is the
+  //* local date of its timestamp, so the range matches the dates the user picked, not UTC.
+  function logInRange(log, from, to) {
+    const list = Array.isArray(log) ? log : [];
+    if (!from && !to) return list;
+    const p = (n) => String(n).padStart(2, "0");
+    return list.filter((ev) => {
+      const d = new Date(ev && ev.t);
+      if (isNaN(d)) return false;
+      const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+      return (!from || day >= from) && (!to || day <= to);
+    });
+  }
   //* One log event per removed/changed entry so a disappearance can be traced to its source.
   function diffEvents(dif, source, devices) {
     const name = (id) => (devices && devices[id]) || (id ? "device " + String(id).slice(0, 8) : "unknown device");
@@ -433,7 +446,7 @@
     ensureMeta, stamp, touch, tombstone, setSubmitted, isMarked, isLive, cleanEntry,
     stateOf, merge, sig, counts, diff, restoreCandidates, applyRestore,
     envelope, legacyEnvelope, parseEnvelope,
-    pushLog, diffEvents, fmtSec, short,
+    pushLog, diffEvents, fmtSec, short, logInRange,
     drive, sync, snapshot, listBackups,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
