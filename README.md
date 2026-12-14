@@ -1,4 +1,28 @@
-# Team Timesheet
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
+    <img src="assets/brand/logo-light.svg" alt="Team Timesheet" width="480">
+  </picture>
+</p>
+
+<p align="center"><b>Track time per project and auto-fill the Daily Timesheet Form.</b></p>
+
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/cckkkehfjmgkpenioicnekboplfbgkpn"><img alt="Chrome Web Store install" src="https://img.shields.io/badge/Chrome%20Web%20Store-install-4285F4?style=flat-square&logo=googlechrome&logoColor=white"></a>
+  <img alt="Desktop Windows | macOS | Linux" src="https://img.shields.io/badge/Desktop-Windows%20%7C%20macOS%20%7C%20Linux-2f80ed?style=flat-square">
+  <img alt="Android app" src="https://img.shields.io/badge/Android-app-3DDC84?style=flat-square&logo=android&logoColor=white">
+  <img alt="sync Google Drive" src="https://img.shields.io/badge/sync-Google%20Drive-1FA463?style=flat-square&logo=googledrive&logoColor=white">
+  <img alt="version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-163f7a?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/cckkkehfjmgkpenioicnekboplfbgkpn">Chrome Web Store</a> ·
+  <a href="#the-three-apps">The three apps</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#cross-device-sync">Cross-device sync</a> ·
+  <a href="#development">Development</a>
+</p>
 
 Internal tool built for **Techzu Ichicode** — developers use it to track
 time on day-to-day tasks, meetings, and work, then auto-fill the company's
