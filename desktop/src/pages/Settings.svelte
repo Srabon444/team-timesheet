@@ -73,7 +73,7 @@
   let recMsg = $state("");
   async function refreshRecoveryAndLog() {
     try { recovery = await listRecovery(); } catch { recovery = []; }
-    try { log = (await readLog(300)).reverse(); } catch { log = []; }
+    try { log = (await readLog(5000)).reverse(); } catch { log = []; }
   }
   refreshRecoveryAndLog();
   async function reviewRecovery(p) {
@@ -85,8 +85,11 @@
     const extra = ["added", "removed", "changed", "tombstoned", "entries"].filter((k) => ev[k] !== undefined).map((k) => `${k}=${ev[k]}`).join(" ");
     return `${ev.t} [${ev.dev || "?"}] ${ev.type}${ev.date ? " " + ev.date : ""}${ev.source ? " (" + ev.source + ")" : ""} ${what}${ev.reason && ev.entry ? " — " + ev.reason : ""} ${extra}`.trim();
   }
+  let logFrom = $state("");
+  let logTo = $state("");
+  const rangedLog = $derived(TT.logInRange(log, logFrom, logTo));
   async function copyLog() {
-    const text = JSON.stringify({ app: "team-timesheet", deviceId: app.data.deviceId, device: deviceName(), copiedAt: new Date().toISOString(), log: [...log].reverse() }, null, 1);
+    const text = JSON.stringify({ app: "team-timesheet", deviceId: app.data.deviceId, device: deviceName(), copiedAt: new Date().toISOString(), from: logFrom || null, to: logTo || null, log: [...rangedLog].reverse() }, null, 1);
     try { await navigator.clipboard.writeText(text); flashCopied("log"); recMsg = "Activity log copied — paste it into the issue."; }
     catch { recMsg = "Copy failed."; }
   }
@@ -95,7 +98,7 @@
   let importText = $state("");
   let ioMsg = $state("");
 
-  //* The button itself says "✓ Copied" for 2s, then goes back to its label.
+  //* The button itself says "Copied" for 2s, then goes back to its label.
   let copied = $state("");
   let copiedTimer;
   function flashCopied(which) {
@@ -266,7 +269,7 @@
 
   <div class="setlbl">Export</div>
   <textarea class="io" readonly rows="4" value={exportText}></textarea>
-  <button class="btn" onclick={copyExport}>{copied === "export" ? "✓ Copied" : "Copy to clipboard"}</button>
+  <button class="btn" onclick={copyExport}>{#if copied === "export"}{@render okCopied()}{:else}Copy to clipboard{/if}</button>
 
   <div class="setlbl mt">Import</div>
   <textarea class="io" rows="4" bind:value={importText} placeholder="Paste exported data here…"></textarea>
@@ -345,8 +348,13 @@
   {:else}
     <p class="muted small">No recovery points yet.</p>
   {/if}
-  <pre class="io log">{log.length ? log.slice(0, 200).map(logText).join("\n") : "No activity recorded yet."}</pre>
-  <button class="btn" onclick={copyLog}>{copied === "log" ? "✓ Copied" : "Copy activity log"}</button>
+  <div class="logrange">
+    <label>From <input type="date" bind:value={logFrom} max={logTo || undefined} /></label>
+    <label>To <input type="date" bind:value={logTo} min={logFrom || undefined} /></label>
+    {#if logFrom || logTo}<button class="btn ghost" onclick={() => { logFrom = ""; logTo = ""; }}>All dates</button>{/if}
+  </div>
+  <pre class="io log">{rangedLog.length ? rangedLog.slice(0, 200).map(logText).join("\n") : logFrom || logTo ? "No activity in this date range." : "No activity recorded yet."}</pre>
+  <button class="btn" onclick={copyLog}>{#if copied === "log"}{@render okCopied()}{:else}Copy activity log{/if}</button>
   {#if recMsg}<p class="muted small">{recMsg}</p>{/if}
 </section>
 
@@ -377,7 +385,13 @@
   <PrayerModal onclose={() => (prayerOpen = false)} />
 {/if}
 
+{#snippet okCopied()}
+  <svg class="okicon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#16a34a"/><path d="M4.5 8.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Copied
+{/snippet}
+
 <style>
+  .logrange { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+  .okicon { vertical-align: -2px; margin-right: 5px; }
   section { max-width: 640px; margin-top: 26px; }
   .row-inline { display: flex; gap: 10px; align-items: center; }
   .small { font-size: 12.5px; margin-top: 8px; }
