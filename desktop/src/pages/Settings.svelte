@@ -44,8 +44,10 @@
   // ---- Backup / transfer (manual export/paste bridge) ----
   // The same sync envelope the Drive files use; pastes into the Chrome extension's Import box.
   // Device-local bits (timer, theme, limit) stay out on purpose.
+  let exportFrom = $state("");
+  let exportTo = $state("");
   const exportText = $derived(
-    JSON.stringify(TT.envelope(app.data, { name: app.data.name, deviceId: app.data.deviceId, deviceName: deviceName() }), null, 2)
+    JSON.stringify(TT.envelopeInRange(TT.envelope(app.data, { name: app.data.name, deviceId: app.data.deviceId, deviceName: deviceName() }), exportFrom, exportTo), null, 2)
   );
 
   // ---- Restore picker (Drive backups, paste import, recovery points) ----
@@ -73,7 +75,7 @@
   let recMsg = $state("");
   async function refreshRecoveryAndLog() {
     try { recovery = await listRecovery(); } catch { recovery = []; }
-    try { log = (await readLog(5000)).reverse(); } catch { log = []; }
+    try { log = (await readLog(300)).reverse(); } catch { log = []; }
   }
   refreshRecoveryAndLog();
   async function reviewRecovery(p) {
@@ -85,12 +87,9 @@
     const extra = ["added", "removed", "changed", "tombstoned", "entries"].filter((k) => ev[k] !== undefined).map((k) => `${k}=${ev[k]}`).join(" ");
     return `${ev.t} [${ev.dev || "?"}] ${ev.type}${ev.date ? " " + ev.date : ""}${ev.source ? " (" + ev.source + ")" : ""} ${what}${ev.reason && ev.entry ? " — " + ev.reason : ""} ${extra}`.trim();
   }
-  let logFrom = $state("");
-  let logTo = $state("");
-  const rangedLog = $derived(TT.logInRange(log, logFrom, logTo));
   async function copyLog() {
-    const text = JSON.stringify({ app: "team-timesheet", deviceId: app.data.deviceId, device: deviceName(), copiedAt: new Date().toISOString(), from: logFrom || null, to: logTo || null, log: [...rangedLog].reverse() }, null, 1);
-    try { await navigator.clipboard.writeText(text); flashCopied("log"); recMsg = "Activity log copied — paste it into the issue."; }
+    const text = JSON.stringify({ app: "team-timesheet", deviceId: app.data.deviceId, device: deviceName(), copiedAt: new Date().toISOString(), log: [...log].reverse() }, null, 1);
+    try { await navigator.clipboard.writeText(text); recMsg = "Activity log copied — paste it into the issue."; }
     catch { recMsg = "Copy failed."; }
   }
   const legacySeen = $derived(!!app.data.gdLegacyClientAt && Date.now() - app.data.gdLegacyClientAt < 14 * 864e5);
@@ -98,19 +97,18 @@
   let importText = $state("");
   let ioMsg = $state("");
 
-  //* The button itself says "Copied" for 2s, then goes back to its label.
-  let copied = $state("");
+  let copied = $state(false);
   let copiedTimer;
-  function flashCopied(which) {
-    copied = which;
+  function flashCopied() {
+    copied = true;
     clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => (copied = ""), 2000);
+    copiedTimer = setTimeout(() => (copied = false), 2000);
   }
   async function copyExport() {
     try {
       await navigator.clipboard.writeText(exportText);
       ioMsg = "";
-      flashCopied("export");
+      flashCopied();
     } catch {
       ioMsg = "Copy failed — select the text above and copy manually.";
     }
@@ -268,8 +266,13 @@
     here — you pick each one. The same text imports into the Chrome extension.</p>
 
   <div class="setlbl">Export</div>
+  <div class="daterange">
+    <label>From <input type="date" bind:value={exportFrom} max={exportTo || undefined} onchange={(e) => e.currentTarget.blur()} /></label>
+    <label>To <input type="date" bind:value={exportTo} min={exportFrom || undefined} onchange={(e) => e.currentTarget.blur()} /></label>
+    {#if exportFrom || exportTo}<button class="btn ghost" onclick={() => { exportFrom = ""; exportTo = ""; }}>All dates</button>{/if}
+  </div>
   <textarea class="io" readonly rows="4" value={exportText}></textarea>
-  <button class="btn" onclick={copyExport}>{#if copied === "export"}{@render okCopied()}{:else}Copy to clipboard{/if}</button>
+  <button class="btn" onclick={copyExport}>{#if copied}{@render okCopied()}{:else}Copy to clipboard{/if}</button>
 
   <div class="setlbl mt">Import</div>
   <textarea class="io" rows="4" bind:value={importText} placeholder="Paste exported data here…"></textarea>
@@ -348,13 +351,8 @@
   {:else}
     <p class="muted small">No recovery points yet.</p>
   {/if}
-  <div class="logrange">
-    <label>From <input type="date" bind:value={logFrom} max={logTo || undefined} /></label>
-    <label>To <input type="date" bind:value={logTo} min={logFrom || undefined} /></label>
-    {#if logFrom || logTo}<button class="btn ghost" onclick={() => { logFrom = ""; logTo = ""; }}>All dates</button>{/if}
-  </div>
-  <pre class="io log">{rangedLog.length ? rangedLog.slice(0, 200).map(logText).join("\n") : logFrom || logTo ? "No activity in this date range." : "No activity recorded yet."}</pre>
-  <button class="btn" onclick={copyLog}>{#if copied === "log"}{@render okCopied()}{:else}Copy activity log{/if}</button>
+  <pre class="io log">{log.length ? log.slice(0, 200).map(logText).join("\n") : "No activity recorded yet."}</pre>
+  <button class="btn" onclick={copyLog}>Copy activity log</button>
   {#if recMsg}<p class="muted small">{recMsg}</p>{/if}
 </section>
 
@@ -390,7 +388,10 @@
 {/snippet}
 
 <style>
-  .logrange { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+  .daterange { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 10px 0; }
+  .daterange label { margin: 0; }
+  .daterange .btn { min-height: 42px; }
+  @media (max-width: 640px) { .daterange .btn { min-height: 46px; } }
   .okicon { vertical-align: -2px; margin-right: 5px; }
   section { max-width: 640px; margin-top: 26px; }
   .row-inline { display: flex; gap: 10px; align-items: center; }
