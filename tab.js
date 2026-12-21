@@ -185,8 +185,7 @@ function renderSettings() {
   document.getElementById("dailyLimitSelect").value = String(S.dailyLimitHours || 8);
   document.getElementById("confirmDeleteToggle").checked = S.confirmBeforeDelete !== false;
   document.getElementById("settingsNameInput").value = S.name || "";
-  const ex = document.getElementById("exportBox");
-  if (ex) ex.value = buildExportText();
+  renderExport();
   if (typeof gdRefreshUI === "function") gdRefreshUI();
   const legacy = document.getElementById("gdLegacyWarn");
   if (legacy) legacy.classList.toggle("hidden", !(S.gdLegacyClientAt && Date.now() - S.gdLegacyClientAt < 14 * 864e5));
@@ -195,10 +194,23 @@ function renderSettings() {
 }
 
 // ---- Backup / transfer (Task 1: manual bridge, same envelope as the app) ----
+function exportRange() {
+  return { from: document.getElementById("exportFrom").value, to: document.getElementById("exportTo").value };
+}
+function renderExport() {
+  const ex = document.getElementById("exportBox");
+  if (!ex) return;
+  const { from, to } = exportRange();
+  document.getElementById("exportFrom").max = to;
+  document.getElementById("exportTo").min = from;
+  document.getElementById("exportRangeClear").classList.toggle("hidden", !from && !to);
+  ex.value = buildExportText(from, to);
+}
 async function copyExport() {
   const st = document.getElementById("ioStatus");
   try {
-    await navigator.clipboard.writeText(buildExportText());
+    const { from, to } = exportRange();
+    await navigator.clipboard.writeText(buildExportText(from, to));
     st.className = "status"; st.textContent = "";
     flashCopied(document.getElementById("copyExport"));
   } catch {
@@ -325,31 +337,17 @@ function logText(ev) {
   const extra = ["added", "removed", "changed", "tombstoned", "entries"].filter((k) => ev[k] !== undefined).map((k) => `${k}=${ev[k]}`).join(" ");
   return `${ev.t} [${ev.dev || "?"}] ${ev.type}${ev.date ? " " + ev.date : ""}${ev.source ? " (" + ev.source + ")" : ""} ${what}${ev.reason && ev.entry ? " — " + ev.reason : ""} ${extra}`.trim();
 }
-function logRange() {
-  return { from: document.getElementById("logFrom").value, to: document.getElementById("logTo").value };
-}
-function rangedLog() {
-  const { from, to } = logRange();
-  return TTCore.logInRange(S.ttLog || [], from, to);
-}
 function renderActivityLog() {
   const box = document.getElementById("activityLog");
   if (!box) return;
-  const { from, to } = logRange();
-  document.getElementById("logFrom").max = to;
-  document.getElementById("logTo").min = from;
-  const log = rangedLog().slice(-200).reverse();
-  box.textContent = log.length ? log.map(logText).join("\n") : (from || to ? "No activity in this date range." : "No activity recorded yet.");
+  const log = (S.ttLog || []).slice(-200).reverse();
+  box.textContent = log.length ? log.map(logText).join("\n") : "No activity recorded yet.";
 }
 async function copyActivityLog() {
   const st = document.getElementById("recoveryStatus");
-  const { from, to } = logRange();
-  const text = JSON.stringify({ app: "team-timesheet", deviceId: S.deviceId, device: TTData.DEVICE_NAME, copiedAt: new Date().toISOString(), from: from || null, to: to || null, log: rangedLog() }, null, 1);
-  try {
-    await navigator.clipboard.writeText(text);
-    flashCopied(document.getElementById("copyLog"));
-    st.className = "status ok"; st.textContent = "Activity log copied — paste it into the issue.";
-  } catch { st.className = "status err"; st.textContent = "Copy failed."; }
+  const text = JSON.stringify({ app: "team-timesheet", deviceId: S.deviceId, device: TTData.DEVICE_NAME, copiedAt: new Date().toISOString(), log: S.ttLog || [] }, null, 1);
+  try { await navigator.clipboard.writeText(text); st.className = "status ok"; st.textContent = "Activity log copied — paste it into the issue."; }
+  catch { st.className = "status err"; st.textContent = "Copy failed."; }
 }
 const OK_ICON = '<svg class="okIcon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#16a34a"/><path d="M4.5 8.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 //* The button itself says "Copied" for 2s, then goes back to its own label.
@@ -523,12 +521,12 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("restoreAllYes").onclick = () => { restorePick.choice = restorePick.choice.map(() => true); renderRestoreList(); };
   document.getElementById("restoreAllNo").onclick = () => { restorePick.choice = restorePick.choice.map(() => false); renderRestoreList(); };
   document.getElementById("copyLog").onclick = copyActivityLog;
-  document.getElementById("logFrom").onchange = renderActivityLog;
-  document.getElementById("logTo").onchange = renderActivityLog;
-  document.getElementById("logRangeClear").onclick = () => {
-    document.getElementById("logFrom").value = "";
-    document.getElementById("logTo").value = "";
-    renderActivityLog();
+  document.getElementById("exportFrom").onchange = renderExport;
+  document.getElementById("exportTo").onchange = renderExport;
+  document.getElementById("exportRangeClear").onclick = () => {
+    document.getElementById("exportFrom").value = "";
+    document.getElementById("exportTo").value = "";
+    renderExport();
   };
   if (document.getElementById("copyExport")) document.getElementById("copyExport").onclick = copyExport;
   if (document.getElementById("doImport")) document.getElementById("doImport").onclick = doImport;
