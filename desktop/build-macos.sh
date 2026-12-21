@@ -3,7 +3,6 @@
 #
 # One-time prerequisites:
 #   xcode-select --install
-#   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 #   Node.js 22+ (e.g. brew install node)
 #
 # The build is unsigned (no Apple Developer certificate). To open it on
