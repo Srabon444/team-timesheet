@@ -809,12 +809,12 @@ async function saveName() {
 function buildDaysMap() {
   return { ...S.history, [S.date]: S.entries.map((e) => ({ ...e, accSec: elapsedSec(e) })) };
 }
-function buildExportText() {
+function buildExportText(from, to) {
   const state = {
     days: buildDaysMap(), deletedEntries: S.deletedEntries, deletedBy: S.deletedBy,
     submittedDays: S.submittedDays, clock: S.clock,
   };
-  return JSON.stringify(TTCore.envelope(state, { name: S.name, deviceId: S.deviceId, deviceName: TTData.DEVICE_NAME }), null, 2);
+  return JSON.stringify(TTCore.envelopeInRange(TTCore.envelope(state, { name: S.name, deviceId: S.deviceId, deviceName: TTData.DEVICE_NAME }), from, to), null, 2);
 }
 function refreshDataViews() {
   if (typeof render === "function") render();

@@ -200,6 +200,11 @@
             missing here — you pick each one. The same text imports to/from the desktop app.</div>
 
           <label>Export</label>
+          <div class="dateRange">
+            <label>From <input type="date" id="exportFrom" /></label>
+            <label>To <input type="date" id="exportTo" /></label>
+            <button id="exportRangeClear" class="btn hidden" style="width:auto">All dates</button>
+          </div>
           <textarea id="exportBox" class="ioBox" rows="4" readonly></textarea>
           <button id="copyExport" class="btn" style="width:auto">Copy to clipboard</button>
 
@@ -236,11 +241,6 @@
             (a sync, a restore, Reset). Pick one to add missing tasks back. The activity log records
             every add, edit, delete and sync with where it came from — copy it into a bug report.</div>
           <div id="recoveryList" class="gdList"></div>
-          <div class="logRange">
-            <label>From <input type="date" id="logFrom" /></label>
-            <label>To <input type="date" id="logTo" /></label>
-            <button id="logRangeClear" class="btn" style="width:auto">All dates</button>
-          </div>
           <pre id="activityLog" class="ioBox logBox"></pre>
           <button id="copyLog" class="btn" style="width:auto">Copy activity log</button>
           <p id="recoveryStatus" class="status"></p>

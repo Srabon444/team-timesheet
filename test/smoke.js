@@ -2140,25 +2140,31 @@ async function harness15() {
   w.renderRecovery();
   A(w.document.querySelectorAll("#recoveryList .gdFile").length === 1, "the recovery point is listed in Settings");
 
-  // Date range: the view and the copy hold only events whose local day is in [from, to].
-  const at = (d, h) => new Date(2026, 9, d, h).toISOString();
-  w.S.ttLog = [{ t: at(1, 23), type: "added", entry: "oct-one" }, { t: at(2, 0), type: "added", entry: "oct-two" },
-    { t: at(5, 9), type: "added", entry: "oct-five" }, { t: "garbage", type: "raw", detail: "bad" }];
-  $("logFrom").value = "2026-10-02"; $("logTo").value = "2026-10-04";
-  w.renderActivityLog();
-  A($("activityLog").textContent.includes("oct-two") && !/oct-one|oct-five|bad/.test($("activityLog").textContent), "the log view shows only the picked date range (local days, both ends inclusive)");
+  const day = (d, id) => [{ id, project: "P", category: "C", description: id, accSec: 60 }];
+  w.S.history = { "2026-10-01": day(1, "oct-one"), "2026-10-02": day(2, "oct-two"), "2026-10-05": day(5, "oct-five") };
+  w.S.submittedDays = { "2026-10-01": { at: 1, method: "form" }, "2026-10-02": { at: 2, method: "form" } };
+  $("exportFrom").value = "2026-10-02"; $("exportTo").value = "2026-10-04";
+  w.renderExport();
+  const boxed = JSON.parse($("exportBox").value);
+  A(Object.keys(boxed.days).join() === "2026-10-02" && Object.keys(boxed.submittedDays).join() === "2026-10-02" && boxed.from === "2026-10-02" && boxed.to === "2026-10-04", "the Export box holds only the picked days and says which range");
+  A($("exportFrom").max === "2026-10-04" && $("exportTo").min === "2026-10-02", "From can't pass To and To can't go before From");
   let copiedText = null;
   Object.defineProperty(w.navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { copiedText = t; } } });
-  await w.copyActivityLog();
-  const copied = JSON.parse(copiedText);
-  A(copied.log.map((e) => e.entry).join() === "oct-two" && copied.from === "2026-10-02" && copied.to === "2026-10-04", "Copy activity log copies only that range and says which range");
-  A($("copyLog").querySelector("svg.okIcon circle") && $("copyLog").textContent === "Copied", "the copy button shows the green check icon + Copied");
+  await w.copyExport();
+  A(Object.keys(JSON.parse(copiedText).days).join() === "2026-10-02", "Copy to clipboard copies only that range");
+  A(w.TTCore.parseEnvelope(copiedText).days["2026-10-02"][0].id === "oct-two", "the ranged copy still imports");
+  A($("copyExport").querySelector("svg.okIcon circle") && $("copyExport").textContent === "Copied", "the copy button shows the green check icon + Copied");
   await sleep(2050);
-  A($("copyLog").textContent === "Copy activity log" && !$("copyLog").querySelector("svg"), "...then goes back to its label");
-  $("logFrom").value = ""; $("logTo").value = "";
-  w.renderActivityLog();
-  A(/oct-one/.test($("activityLog").textContent) && /oct-five/.test($("activityLog").textContent), "clearing the range shows every date again");
-  A(w.TTCore.logInRange(w.S.ttLog, "2026-10-05", "").length === 1 && w.TTCore.logInRange(w.S.ttLog, "", "2026-10-01").length === 1, "an open-ended range works from either side");
+  A($("copyExport").textContent === "Copy to clipboard" && !$("copyExport").querySelector("svg"), "...then goes back to its label");
+  $("exportFrom").value = ""; $("exportTo").value = "";
+  w.renderExport();
+  const all = JSON.parse($("exportBox").value);
+  A(["2026-10-01", "2026-10-02", "2026-10-05"].every((d) => d in all.days) && !("from" in all), "All dates exports every day again");
+  const env = { days: { "2026-10-01": [], "2026-10-05": [] }, submittedDays: {} };
+  A(Object.keys(w.TTCore.envelopeInRange(env, "2026-10-05", "").days).join() === "2026-10-05" && Object.keys(w.TTCore.envelopeInRange(env, "", "2026-10-01").days).join() === "2026-10-01", "an open-ended range works from either side");
+  A(!w.document.getElementById("logFrom") && !w.document.getElementById("logTo"), "the activity log has no date range");
+  await w.copyActivityLog();
+  A(Array.isArray(JSON.parse(copiedText).log) && !("from" in JSON.parse(copiedText)) && $("copyLog").textContent === "Copy activity log", "Copy activity log copies the whole log, as before");
   w.close();
 }
 
