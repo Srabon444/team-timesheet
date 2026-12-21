@@ -248,13 +248,17 @@ describe("local persistence safety", () => {
   });
 });
 
-describe("activity log date range", () => {
-  it("keeps only events whose local day is inside [from, to], either end optional", () => {
-    const at = (d, h) => new Date(2026, 9, d, h).toISOString();
-    const log = [{ t: at(1, 23), e: 1 }, { t: at(2, 0), e: 2 }, { t: at(5, 9), e: 5 }, { t: "junk", e: 0 }];
-    expect(TT.logInRange(log, "2026-10-02", "2026-10-04").map((x) => x.e)).toEqual([2]);
-    expect(TT.logInRange(log, "2026-10-02", "").map((x) => x.e)).toEqual([2, 5]);
-    expect(TT.logInRange(log, "", "2026-10-01").map((x) => x.e)).toEqual([1]);
-    expect(TT.logInRange(log, "", "")).toBe(log);
+describe("export date range", () => {
+  it("keeps only the days (and their submitted marks) inside [from, to], either end optional", () => {
+    const env = { app: "team-timesheet", days: { "2026-10-01": [{ id: "a" }], "2026-10-02": [{ id: "b" }], "2026-10-05": [{ id: "c" }] },
+      submittedDays: { "2026-10-01": { at: 1 }, "2026-10-02": { at: 2 } }, deletedEntries: { x: 1 } };
+    const r = TT.envelopeInRange(env, "2026-10-02", "2026-10-04");
+    expect(Object.keys(r.days)).toEqual(["2026-10-02"]);
+    expect(Object.keys(r.submittedDays)).toEqual(["2026-10-02"]);
+    expect([r.from, r.to, r.deletedEntries]).toEqual(["2026-10-02", "2026-10-04", { x: 1 }]);
+    expect(Object.keys(TT.envelopeInRange(env, "2026-10-02", "").days)).toEqual(["2026-10-02", "2026-10-05"]);
+    expect(Object.keys(TT.envelopeInRange(env, "", "2026-10-01").days)).toEqual(["2026-10-01"]);
+    expect(TT.envelopeInRange(env, "", "")).toBe(env);
+    expect(TT.parseEnvelope(JSON.stringify(r)).days["2026-10-02"][0].id).toBe("b");
   });
 });
