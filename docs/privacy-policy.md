@@ -49,4 +49,4 @@ including the Limited Use requirements.
 ## Contact
 
 Questions or deletion requests: open an issue at
-https://github.com/Srabon444/team-timesheet/issues
+https://github.com/ashrafulsh/team-timesheet/issues
